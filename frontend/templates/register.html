@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Register - Wellness Tracker{% endblock %}
+
+{% block body %}
+<div class="auth-container">
+    <div class="auth-card auth-card--large">
+        <div class="auth-header">
+            <div class="auth-logo">🌿</div>
+            <h1>Create Your Account</h1>
+            <p>Set up your profile and goals to get started.</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form auth-form--steps">
+            <!-- Step 1: Account Info -->
+            <div class="step step-active" data-step="1">
+                <h2>Step 1: Account Information</h2>
+
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required minlength="6">
+                    <small class="form-hint">Must be at least 6 characters long.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirm_password">Confirm Password</label>
+                    <input type="password" id="confirm_password" name="confirm_password" required minlength="6">
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-primary btn-next" data-next="2">Continue</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Health Goals -->
+            <div class="step" data-step="2">
+                <h2>Step 2: Your Health Goals</h2>
+
+                <div class="form-group">
+                    <label for="goal_daily_steps">Daily Step Goal</label>
+                    <input type="number" id="goal_daily_steps" name="goal_daily_steps" value="10000" min="0">
+                    <small class="form-hint">Recommended: 10,000 steps per day.</small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="goal_sleep_bedtime">Target Bedtime</label>
+                        <input type="time" id="goal_sleep_bedtime" name="goal_sleep_bedtime" value="23:00">
+                    </div>
+                    <div class="form-group">
+                        <label for="goal_sleep_waketime">Target Wake Time</label>
+                        <input type="time" id="goal_sleep_waketime" name="goal_sleep_waketime" value="07:00">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="goal_screen_time_max">Daily Screen Time Limit (minutes)</label>
+                    <input type="number" id="goal_screen_time_max" name="goal_screen_time_max" value="480" min="0">
+                    <small class="form-hint">Recommended: 480 minutes (8 hours) or less.</small>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="1">Back</button>
+                    <button type="button" class="btn btn-primary btn-next" data-next="3">Continue</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Finalize -->
+            <div class="step" data-step="3">
+                <h2>Step 3: Review & Create</h2>
+
+                <div class="goal-summary">
+                    <div class="summary-item">
+                        <span class="summary-label">Username:</span>
+                        <span class="summary-value" id="summary-username"></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Daily Step Goal:</span>
+                        <span class="summary-value" id="summary-steps"></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Sleep Schedule:</span>
+                        <span class="summary-value" id="summary-sleep"></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Screen Time Limit:</span>
+                        <span class="summary-value" id="summary-screen"></span>
+                    </div>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="2">Back</button>
+                    <button type="submit" class="btn btn-primary">Create Account</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="auth-footer">
+            <p>Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('.auth-form--steps');
+    const steps = document.querySelectorAll('.step');
+    let currentStep = 1;
+
+    function goToStep(step) {
+        steps.forEach(s => s.classList.remove('step-active'));
+        document.querySelector(`.step[data-step="${step}"]`).classList.add('step-active');
+        currentStep = step;
+        updateSummary();
+    }
+
+    function updateSummary() {
+        const username = document.getElementById('username').value || '—';
+        const steps = document.getElementById('goal_daily_steps').value || '10,000';
+        const bedtime = document.getElementById('goal_sleep_bedtime').value || '23:00';
+        const waketime = document.getElementById('goal_sleep_waketime').value || '07:00';
+        const screen = document.getElementById('goal_screen_time_max').value || '480';
+
+        document.getElementById('summary-username').textContent = username;
+        document.getElementById('summary-steps').textContent = Number(steps).toLocaleString() + ' steps';
+        document.getElementById('summary-sleep').textContent = bedtime + ' → ' + waketime;
+        document.getElementById('summary-screen').textContent = Number(screen).toLocaleString() + ' min/day';
+    }
+
+    document.querySelectorAll('.btn-next').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const next = parseInt(this.dataset.next);
+            if (currentStep === 1) {
+                const pw = document.getElementById('password').value;
+                const cpw = document.getElementById('confirm_password').value;
+                if (pw !== cpw) {
+                    alert('Passwords do not match.');
+                    return;
+                }
+                if (pw.length < 6) {
+                    alert('Password must be at least 6 characters.');
+                    return;
+                }
+            }
+            goToStep(next);
+        });
+    });
+
+    document.querySelectorAll('.btn-prev').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const prev = parseInt(this.dataset.prev);
+            goToStep(prev);
+        });
+    });
+
+    updateSummary();
+});
+</script>
+{% endblock %}

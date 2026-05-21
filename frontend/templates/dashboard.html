@@ -1,0 +1,458 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Wellness Tracker{% endblock %}
+
+{% block body %}
+<div class="app-container">
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <span class="sidebar-logo">🌿</span>
+            <span class="sidebar-title">Wellness Tracker</span>
+        </div>
+
+        <div class="sidebar-nav">
+            <button class="nav-item nav-item--active" data-tab="health">
+                <span class="nav-icon">💚</span>
+                <span>Health</span>
+            </button>
+            <button class="nav-item" data-tab="productivity">
+                <span class="nav-icon">⏱️</span>
+                <span>Productivity</span>
+            </button>
+            <button class="nav-item" data-tab="insights">
+                <span class="nav-icon">📊</span>
+                <span>Insights</span>
+            </button>
+            <button class="nav-item" data-tab="settings">
+                <span class="nav-icon">⚙️</span>
+                <span>Settings</span>
+            </button>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <span class="user-avatar">{{ user.username[0]|upper }}</span>
+                <span class="user-name">{{ user.username }}</span>
+            </div>
+            <a href="{{ url_for('auth.logout') }}" class="logout-btn">
+                <span>🚪</span> Logout
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="top-bar">
+            <h1 id="page-title">Health Dashboard</h1>
+            <span class="current-date">{{ today.strftime('%A, %B %d, %Y') }}</span>
+        </header>
+
+        <!-- Health Tab -->
+        <div class="tab-content tab-content--active" id="tab-health">
+            <!-- Quick Actions -->
+            <div class="quick-actions">
+                <div class="quick-action-card" onclick="openTrackerModal('sleep')">
+                    <span class="quick-action-icon">😴</span>
+                    <span class="quick-action-label">Log Sleep</span>
+                </div>
+                <div class="quick-action-card" onclick="openTrackerModal('stress')">
+                    <span class="quick-action-icon">🧘</span>
+                    <span class="quick-action-label">Rate Stress</span>
+                </div>
+                <div class="quick-action-card" onclick="openTrackerModal('screen_time')">
+                    <span class="quick-action-icon">📱</span>
+                    <span class="quick-action-label">Screen Time</span>
+                </div>
+                <div class="quick-action-card" onclick="openTrackerModal('steps')">
+                    <span class="quick-action-icon">👟</span>
+                    <span class="quick-action-label">Log Steps</span>
+                </div>
+                <div class="quick-action-card" onclick="openTrackerModal('calories')">
+                    <span class="quick-action-icon">🍎</span>
+                    <span class="quick-action-label">Calories</span>
+                </div>
+                <div class="quick-action-card" onclick="openTrackerModal('exercise')">
+                    <span class="quick-action-icon">🏋️</span>
+                    <span class="quick-action-label">Exercise</span>
+                </div>
+                <div class="quick-action-card" onclick="openTrackerModal('hydration')">
+                    <span class="quick-action-icon">💧</span>
+                    <span class="quick-action-label">Hydrate</span>
+                </div>
+                <div class="quick-action-card" onclick="openTrackerModal('weight')">
+                    <span class="quick-action-icon">⚖️</span>
+                    <span class="quick-action-label">Weight</span>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="stats-grid">
+                <div class="stat-card stat-card--sleep" onclick="openTrackerModal('sleep')">
+                    <div class="stat-icon">😴</div>
+                    <div class="stat-info">
+                        <span class="stat-label">Sleep Score</span>
+                        <span class="stat-value" id="stat-sleep-score">—</span>
+                        <span class="stat-subtitle">out of 10</span>
+                    </div>
+                </div>
+
+                <div class="stat-card stat-card--stress" onclick="openTrackerModal('stress')">
+                    <div class="stat-icon">🧘</div>
+                    <div class="stat-info">
+                        <span class="stat-label">Stress Level</span>
+                        <span class="stat-value" id="stat-stress">—</span>
+                        <span class="stat-subtitle">today's rating</span>
+                    </div>
+                </div>
+
+                <div class="stat-card stat-card--screen" onclick="openTrackerModal('screen_time')">
+                    <div class="stat-icon">📱</div>
+                    <div class="stat-info">
+                        <span class="stat-label">Screen Time</span>
+                        <span class="stat-value" id="stat-screen">—</span>
+                        <span class="stat-subtitle">today's total</span>
+                    </div>
+                </div>
+
+                <div class="stat-card stat-card--steps" onclick="openTrackerModal('steps')">
+                    <div class="stat-icon">👟</div>
+                    <div class="stat-info">
+                        <span class="stat-label">Steps</span>
+                        <span class="stat-value" id="stat-steps">—</span>
+                        <span class="stat-subtitle" id="stat-steps-goal">of 10,000 goal</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Today's Log Summary -->
+            <div class="today-log" id="today-log">
+                <h3>📋 Today's Progress</h3>
+                <div class="log-grid" id="log-grid">
+                    <div class="log-item">
+                        <span class="log-item-icon">😴</span>
+                        <div class="log-item-info">
+                            <span class="log-item-label">Sleep</span>
+                            <span class="log-item-value" id="log-sleep">Not logged</span>
+                        </div>
+                    </div>
+                    <div class="log-item">
+                        <span class="log-item-icon">🧘</span>
+                        <div class="log-item-info">
+                            <span class="log-item-label">Stress</span>
+                            <span class="log-item-value" id="log-stress">Not logged</span>
+                        </div>
+                    </div>
+                    <div class="log-item">
+                        <span class="log-item-icon">📱</span>
+                        <div class="log-item-info">
+                            <span class="log-item-label">Screen Time</span>
+                            <span class="log-item-value" id="log-screen">Not logged</span>
+                        </div>
+                    </div>
+                    <div class="log-item">
+                        <span class="log-item-icon">👟</span>
+                        <div class="log-item-info">
+                            <span class="log-item-label">Steps</span>
+                            <span class="log-item-value" id="log-steps">Not logged</span>
+                        </div>
+                    </div>
+                    <div class="log-item">
+                        <span class="log-item-icon">🍎</span>
+                        <div class="log-item-info">
+                            <span class="log-item-label">Calories</span>
+                            <span class="log-item-value" id="log-calories">Not logged</span>
+                        </div>
+                    </div>
+                    <div class="log-item">
+                        <span class="log-item-icon">🏋️</span>
+                        <div class="log-item-info">
+                            <span class="log-item-label">Exercise</span>
+                            <span class="log-item-value" id="log-exercise">Not logged</span>
+                        </div>
+                    </div>
+                    <div class="log-item">
+                        <span class="log-item-icon">⚖️</span>
+                        <div class="log-item-info">
+                            <span class="log-item-label">Weight</span>
+                            <span class="log-item-value" id="log-weight">Not logged</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Health Insights -->
+            <div class="insights-panel" id="health-insights">
+                <h3>💡 Today's Insights</h3>
+                <div id="insights-list">
+                    <p class="no-data">Log your health data to see personalized insights.</p>
+                </div>
+            </div>
+
+            <!-- Tracker Cards -->
+            <div class="trackers-grid">
+                <!-- Sleep Tracker -->
+                <div class="tracker-card" onclick="openTrackerModal('sleep')">
+                    <div class="tracker-card-header">
+                        <span class="tracker-icon">😴</span>
+                        <h3>Sleep Tracker</h3>
+                        <button class="btn btn-danger btn-sm tracker-delete-btn" onclick="event.stopPropagation(); deleteTodayLog('sleep')" title="Delete today's entry">🗑️</button>
+                    </div>
+                    <div class="tracker-card-body">
+                        <div class="mini-heatmap" id="sleep-heatmap"></div>
+                        <div class="tracker-summary">
+                            <span id="sleep-summary">Log your bedtime and wake time</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stress Tracker -->
+                <div class="tracker-card" onclick="openTrackerModal('stress')">
+                    <div class="tracker-card-header">
+                        <span class="tracker-icon">🧘</span>
+                        <h3>Stress Tracker</h3>
+                        <button class="btn btn-danger btn-sm tracker-delete-btn" onclick="event.stopPropagation(); deleteTodayLog('stress')" title="Delete today's entry">🗑️</button>
+                    </div>
+                    <div class="tracker-card-body">
+                        <canvas id="stress-chart" height="200"></canvas>
+                    </div>
+                </div>
+
+                <!-- Screen Time Tracker -->
+                <div class="tracker-card" onclick="openTrackerModal('screen_time')">
+                    <div class="tracker-card-header">
+                        <span class="tracker-icon">📱</span>
+                        <h3>Screen Time</h3>
+                        <button class="btn btn-danger btn-sm tracker-delete-btn" onclick="event.stopPropagation(); deleteTodayLog('screen_time')" title="Delete today's entry">🗑️</button>
+                    </div>
+                    <div class="tracker-card-body">
+                        <canvas id="screen-time-chart" height="200"></canvas>
+                    </div>
+                </div>
+
+                <!-- Steps Tracker -->
+                <div class="tracker-card" onclick="openTrackerModal('steps')">
+                    <div class="tracker-card-header">
+                        <span class="tracker-icon">👟</span>
+                        <h3>Steps</h3>
+                        <button class="btn btn-danger btn-sm tracker-delete-btn" onclick="event.stopPropagation(); deleteTodayLog('steps')" title="Delete today's entry">🗑️</button>
+                    </div>
+                    <div class="tracker-card-body">
+                        <canvas id="steps-chart" height="200"></canvas>
+                    </div>
+                </div>
+
+                <!-- Calories Tracker -->
+                <div class="tracker-card" onclick="openTrackerModal('calories')">
+                    <div class="tracker-card-header">
+                        <span class="tracker-icon">🍎</span>
+                        <h3>Calories</h3>
+                        <button class="btn btn-danger btn-sm tracker-delete-btn" onclick="event.stopPropagation(); deleteTodayLog('calories')" title="Delete today's entry">🗑️</button>
+                    </div>
+                    <div class="tracker-card-body">
+                        <canvas id="calories-chart" height="200"></canvas>
+                    </div>
+                </div>
+
+                <!-- Exercise Tracker -->
+                <div class="tracker-card" onclick="openTrackerModal('exercise')">
+                    <div class="tracker-card-header">
+                        <span class="tracker-icon">🏋️</span>
+                        <h3>Exercise</h3>
+                        <button class="btn btn-danger btn-sm tracker-delete-btn" onclick="event.stopPropagation(); deleteTodayLog('exercise')" title="Delete today's entry">🗑️</button>
+                    </div>
+                    <div class="tracker-card-body">
+                        <canvas id="exercise-chart" height="200"></canvas>
+                    </div>
+                </div>
+
+                <!-- Hydration Tracker -->
+                <div class="tracker-card" onclick="openTrackerModal('hydration')">
+                    <div class="tracker-card-header">
+                        <span class="tracker-icon">💧</span>
+                        <h3>Hydration</h3>
+                        <button class="btn btn-danger btn-sm tracker-delete-btn" onclick="event.stopPropagation(); deleteTodayLog('hydration')" title="Delete today's entry">🗑️</button>
+                    </div>
+                    <div class="tracker-card-body">
+                        <canvas id="hydration-chart" height="200"></canvas>
+                    </div>
+                </div>
+
+                <!-- Weight Tracker -->
+                <div class="tracker-card" onclick="openTrackerModal('weight')">
+                    <div class="tracker-card-header">
+                        <span class="tracker-icon">⚖️</span>
+                        <h3>Weight</h3>
+                        <button class="btn btn-danger btn-sm tracker-delete-btn" onclick="event.stopPropagation(); deleteTodayLog('weight')" title="Delete today's entry">🗑️</button>
+                    </div>
+                    <div class="tracker-card-body">
+                        <canvas id="weight-chart" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Productivity Tab -->
+        <div class="tab-content" id="tab-productivity">
+            <div class="productivity-header">
+                <button class="btn btn-primary" onclick="startNewTimer()">+ New Timer</button>
+            </div>
+
+            <div class="timers-container" id="timers-container">
+                <!-- Active timers will appear here -->
+            </div>
+
+            <canvas id="productivity-chart" height="300"></canvas>
+        </div>
+
+        <!-- Insights Tab -->
+        <div class="tab-content" id="tab-insights">
+            <div class="insights-full">
+                <h2>Weekly Overview</h2>
+                <div id="weekly-insights-list"></div>
+
+                <h2>Trends (Last 30 Days)</h2>
+                <canvas id="trends-chart" height="300"></canvas>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div class="tab-content" id="tab-settings">
+            <div class="settings-panel">
+                <h2>Your Goals</h2>
+                <form id="goals-form" class="goals-form">
+                    <fieldset>
+                        <legend>Health Goals</legend>
+
+                        <div class="form-group">
+                            <label for="setting-daily-steps">Daily Step Goal</label>
+                            <input type="number" id="setting-daily-steps" name="goal_daily_steps" value="{{ user.goal_daily_steps }}">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="setting-sleep-bedtime">Target Bedtime</label>
+                                <input type="time" id="setting-sleep-bedtime" name="goal_sleep_bedtime" value="{{ user.goal_sleep_bedtime }}">
+                            </div>
+                            <div class="form-group">
+                                <label for="setting-sleep-waketime">Target Wake Time</label>
+                                <input type="time" id="setting-sleep-waketime" name="goal_sleep_waketime" value="{{ user.goal_sleep_waketime }}">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="setting-stress-target">Stress Target (1-10, lower is better)</label>
+                            <input type="number" id="setting-stress-target" name="goal_stress_target" value="{{ user.goal_stress_target }}" min="1" max="10">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="setting-screen-time-max">Daily Screen Time Limit (minutes)</label>
+                            <input type="number" id="setting-screen-time-max" name="goal_screen_time_max" value="{{ user.goal_screen_time_max }}">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="setting-calories-daily">Daily Calorie Goal</label>
+                            <input type="number" id="setting-calories-daily" name="goal_calories_daily" value="{{ user.goal_calories_daily }}">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="setting-exercise-min">Min Exercise (min/day)</label>
+                                <input type="number" id="setting-exercise-min" name="goal_exercise_min_per_day" value="{{ user.goal_exercise_min_per_day }}">
+                            </div>
+                            <div class="form-group">
+                                <label for="setting-exercise-days">Exercise Days/Week</label>
+                                <input type="number" id="setting-exercise-days" name="goal_exercise_days_per_week" value="{{ user.goal_exercise_days_per_week }}">
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <button type="submit" class="btn btn-primary">Save Goals</button>
+                </form>
+
+                <!-- Theme Selector -->
+                <div class="settings-section">
+                    <h2>🎨 Appearance & Themes</h2>
+                    <p class="settings-description">Choose a theme that suits your style. Changes are saved automatically.</p>
+                    <div class="theme-grid" id="theme-grid">
+                        <!-- Light Themes -->
+                        <div class="theme-card theme-card--active" data-theme="sage" onclick="setTheme('sage')">
+                            <div class="theme-preview theme-preview--light">
+                                <div class="theme-swatch theme-swatch--sage"></div>
+                            </div>
+                            <span class="theme-name">☀️ Sage</span>
+                            <span class="theme-desc">Soft greens, warm whites</span>
+                        </div>
+                        <div class="theme-card" data-theme="amber" onclick="setTheme('amber')">
+                            <div class="theme-preview theme-preview--light">
+                                <div class="theme-swatch theme-swatch--amber"></div>
+                            </div>
+                            <span class="theme-name">☀️ Amber</span>
+                            <span class="theme-desc">Warm golds, cream backgrounds</span>
+                        </div>
+                        <div class="theme-card" data-theme="ocean" onclick="setTheme('ocean')">
+                            <div class="theme-preview theme-preview--light">
+                                <div class="theme-swatch theme-swatch--ocean"></div>
+                            </div>
+                            <span class="theme-name">☀️ Ocean</span>
+                            <span class="theme-desc">Light blues, seafoam whites</span>
+                        </div>
+                        <!-- Dark Themes -->
+                        <div class="theme-card" data-theme="charcoal" onclick="setTheme('charcoal')">
+                            <div class="theme-preview theme-preview--dark">
+                                <div class="theme-swatch theme-swatch--charcoal"></div>
+                            </div>
+                            <span class="theme-name">🌙 Charcoal</span>
+                            <span class="theme-desc">Deep grays, subtle accents</span>
+                        </div>
+                        <div class="theme-card" data-theme="midnight" onclick="setTheme('midnight')">
+                            <div class="theme-preview theme-preview--dark">
+                                <div class="theme-swatch theme-swatch--midnight"></div>
+                            </div>
+                            <span class="theme-name">🌙 Midnight</span>
+                            <span class="theme-desc">Rich navy, violet accents</span>
+                        </div>
+                        <div class="theme-card" data-theme="ember" onclick="setTheme('ember')">
+                            <div class="theme-preview theme-preview--dark">
+                                <div class="theme-swatch theme-swatch--ember"></div>
+                            </div>
+                            <span class="theme-name">🌙 Ember</span>
+                            <span class="theme-desc">Dark bg, warm orange accents</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Logout Button -->
+                <div class="settings-section settings-section--danger">
+                    <h2>Account</h2>
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-danger btn-block mobile-logout-btn">
+                        🚪 Logout
+                    </a>
+                    <p class="mobile-logout-hint">Tap to logout from this device</p>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Tracker Modal -->
+<div class="modal" id="tracker-modal">
+    <div class="modal-overlay" onclick="closeTrackerModal()"></div>
+    <div class="modal-content">
+        <button class="modal-close" onclick="closeTrackerModal()">&times;</button>
+        <div class="modal-header">
+            <h2 id="modal-title">Tracker</h2>
+        </div>
+        <div class="modal-body" id="modal-body">
+            <!-- Dynamic content -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
